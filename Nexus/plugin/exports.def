@@ -1,0 +1,3 @@
+LIBRARY "_nexus.dll"
+EXPORTS
+    luaopen__nexus
