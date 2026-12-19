@@ -19,7 +19,7 @@
 
 _addon.name = 'Nexus'
 _addon.author = 'Valdimar @ Phoenix'
-_addon.version = '1.1'
+_addon.version = '1.3'
 _addon.commands = {'nexus', 'nx'}
 
 local config = require('config')
@@ -591,21 +591,24 @@ local function build_bar()
     local n = 0
     for _ in pairs(apps) do n = n + 1 end
     local label = n .. ' running'
-    -- (0.4) room for the title (drawn 47 px in from the right) and for the line: the count, a gap, the +
-    local w = floor(max(96, title_w('Nexus') + 47 + 14, PAD + text_w(label) + 16 + text_w('+') + 4 + PAD) + 0.5)
-    local h = TOP + LINE + 4
+    -- (1.3) the same size and layout as PREMAforge's minimized bar: as wide as its "PREMA Forge" bar
+    -- (the title drawn 47 px in from the right plus 14, and never under 114), 40 px tall, a 9 px margin, one
+    -- row 12 px down with a drawn + button (19 px tall, its text 7 px in). The count shares the row.
+    local bw = text_w('+') + 14
+    local w = floor(max(114, title_w('PREMA Forge') + 47 + 14, 9 * 2 + text_w(label) + 12 + bw) + 0.5)
+    local h = 40
     local x, y = spot()
     panel.x, panel.y, panel.w, panel.h = x, y, w, h
     panel.hits, panel.header = {}, {y0 = y, y1 = y + h}         -- a click anywhere on the bar opens it
     b:window(x, y, w, h, 'Nexus')
-    local cy = y + TOP
-    b:text(x + PAD, cy, label, COL.dim)
-    local tw = text_w('+')
-    local bx = x + w - PAD - tw
-    local hit = {x0 = bx - 4, y0 = cy - 1, x1 = bx + tw + 4, y1 = cy + LINE - 2, action = {'min'}}
+    local ry = y + 12
+    local bx = x + w - 9 - bw
+    b:text(x + 9, ry + 1, label, COL.dim)
+    local hit = {x0 = bx, y0 = ry + 1, x1 = bx + bw, y1 = ry + 18, action = {'min'}}
     panel.hits[1] = hit
-    if panel.hover == 1 then b:rect(hit.x0, hit.y0, hit.x1, hit.y1, COL.hot) end
-    b:text(bx, cy, '+', COL.btn)
+    b:rect(hit.x0, hit.y0, hit.x1, hit.y1, '8296BED2')
+    b:rect(hit.x0 + 1, hit.y0 + 1, hit.x1 - 1, hit.y1 - 1, panel.hover == 1 and '3C4B64D0' or '2D374BC8')
+    b:text(bx + 7, ry + 1, '+', 'B4BCC8FF')
     return b:out()
 end
 
@@ -662,7 +665,7 @@ local function build_panel()
     do
         local tw = text_w('-')
         local bx = x + w - PAD - tw
-        local hit = {x0 = bx - 5, y0 = cy - 1, x1 = bx + tw + 5, y1 = cy + LINE - 2, action = {'min'}}
+        local hit = {x0 = bx - 7, y0 = cy - 2, x1 = bx + tw + 7, y1 = cy + LINE - 1, action = {'min'}}
         panel.hits[#panel.hits + 1] = hit
         if panel.hover == #panel.hits then b:rect(hit.x0, hit.y0, hit.x1, hit.y1, COL.hot) end
         b:text(bx, cy, '-', COL.btn)
