@@ -1,5 +1,3 @@
 # personal / built files: never in the repo
 data/
 *.dll
-my-addons.json
-addon-backups/
