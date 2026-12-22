@@ -3,7 +3,7 @@
 The manager for Valdimar's nui addons: GearGrid, Attainment, GearLens, PREMAforge, LimbusLedger,
 Ailment, Skillchains (3.2+), and any later addon that carries `nexus_client.lua`.
 
-**Author:** Valdimar @ Phoenix  **Version:** 1.5 (test version, untested in game)  **Commands:** `//nx`, `//nexus`
+**Author:** Valdimar @ Phoenix  **Version:** 1.6 (test version, untested in game)  **Commands:** `//nx`, `//nexus`
 
 ## What it fixes
 
@@ -60,19 +60,15 @@ Unloading Nexus gives the drawing back to the other addons, in nui's usual order
   and Unload instead of Load. Nexus asks it to register (`//<its name> nexus hello`) twice, 10 s apart. A version of the addon without
   the Nexus hooks answers "unknown command", so after two asks Nexus stops and the row reads **no Nexus**
   until the addon is reloaded.
-- **`-` minimizes** it to a small bar (`Nexus`, how many are running, and a `+`), the same as
-  PREMAforge's window. Clicking the header line or anywhere on the bar does the same (a click, not a
-  drag). The bar keeps its own spot: drag it out of the way and the panel still opens where it was.
-  `//nx min` does it by command. It stays minimized through reloads and logins.
-- Drag the panel (or the bar) by any empty spot. `//nx panel lock` stops dragging; clicking to
-  minimize still works.
+- **The small bar is always there** (`Nexus`, how many are running, and a button). Its button is a `-` while
+  the big panel is showing and a `+` while it's hidden; click it to hide or show the panel (the panel's own
+  `-` does the same). Only the button does it: clicking the rest of a window does nothing. `//nx min` does
+  it by command, and it stays that way through reloads and logins.
+- The bar and the panel each keep their own spot: drag either one by any empty spot. A first-time bar takes
+  the panel's old spot and the panel sits just below it. `//nx panel lock` stops dragging both.
 
-## Commands
-
-| Command | Does |
-| --- | --- |
-| `//nx` / `panel [show\|hide\|min\|lock\|unlock\|reset]` | The panel (`reset` also opens it from minimized and forgets the bar's spot) |
-| `min` | Minimize the panel to its bar, or open it again |
+| `//nx` / `panel [show\|hide\|min\|lock\|unlock\|reset]` | The panel (`hide` hides the bar too; `reset` also opens the panel and forgets the bar's spot) |
+| `min` | Hide the big panel (the bar stays), or show it again |
 | `list` | Every managed addon: running or not, version, command, shown/hidden, pin, autoload |
 | `show\|hide\|toggle\|lock\|unlock <addon\|all>` | Through the addon's own command |
 | `top\|bottom\|auto <addon>` | Pin on top / underneath / back to automatic |
@@ -183,6 +179,8 @@ and its own commands; then `tick()` every frame, `command(...)` first in its com
 
 ## Version history
 
+- **1.6** - The small bar is always shown; the big panel is a second window beside it. The bar's button swaps
+  between `-` (panel showing) and `+` (panel hidden). `//nx pos bar <x> <y>` moves the bar.
 - **1.5** - A **Reload Nexus** button on the panel's bottom line (same as `//nx reload` with no addon name; it runs a moment
   later, like every reload).
 - **1.4** - Only the - / + button changes the window's size; clicking the rest of the window or the bar no longer

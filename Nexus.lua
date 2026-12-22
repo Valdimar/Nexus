@@ -19,7 +19,7 @@
 
 _addon.name = 'Nexus'
 _addon.author = 'Valdimar @ Phoenix'
-_addon.version = '1.5'
+_addon.version = '1.6'
 _addon.commands = {'nexus', 'nx'}
 
 local config = require('config')
@@ -505,29 +505,35 @@ end
 -------------------------------------------------------------------------------------------------
 -- The panel
 -------------------------------------------------------------------------------------------------
-local LAYER_PANEL = 1
+local LAYER_PANEL, LAYER_BAR = 1, 2     -- (1.6) the big panel and the small bar are two windows
 local PAD, TOP, LINE, BTN_GAP = 12, 18, 18, 10
 local COL = {text = 'E8E8E8FF', dim = 'A8B0BCFF', btn = 'C8DCFFFF', on = '8CE08CFF', off = 'FF9C8CFF',
              hot = 'FFFFFF30', rule = 'FFFFFF20', head = 'FFD98AFF'}
 
 local panel = {x = 0, y = 0, w = 0, h = 0, hits = {}, hover = nil, dirty = true, sent = nil}
+-- (1.6) the small bar is always there; the big panel opens beside it, and the bar's button swaps - / +
+local bar = {x = 0, y = 0, w = 0, h = 0, hits = {}, hover = nil, sent = nil}
 local press, drag = nil, nil
 
 mark_panel = function() panel.dirty = true end
 
--- (0.2) Where the panel is: the open panel and the minimized bar each keep their own spot (as
--- PREMAforge's window), so the bar can sit out of the way and the panel still opens where it was.
-local function spot()
+-- (0.2) Where the windows are: the panel and the small bar each keep their own spot (as
+-- PREMAforge's window). (1.6) The bar is always shown, so a first-time bar takes the panel's spot and the
+-- panel moves just below it.
+local function spot(win)
     local p = settings.panel
-    if p.minimized then
-        if (tonumber(p.min_x) or -1) < 0 or (tonumber(p.min_y) or -1) < 0 then p.min_x, p.min_y = p.x, p.y end
+    if win == bar then
+        if (tonumber(p.min_x) or -1) < 0 or (tonumber(p.min_y) or -1) < 0 then
+            p.min_x, p.min_y = p.x, p.y
+            p.y = p.y + 48
+        end
         return p.min_x, p.min_y
     end
     return p.x, p.y
 end
-local function set_spot(x, y)
+local function set_spot(win, x, y)
     local p = settings.panel
-    if p.minimized then p.min_x, p.min_y = x, y else p.x, p.y = x, y end
+    if win == bar then p.min_x, p.min_y = x, y else p.x, p.y = x, y end
 end
 
 local function title_w(s)
@@ -594,26 +600,27 @@ local function build_bar()
     -- (1.3) the same size and layout as PREMAforge's minimized bar: as wide as its "PREMA Forge" bar
     -- (the title drawn 47 px in from the right plus 14, and never under 114), 40 px tall, a 9 px margin, one
     -- row 12 px down with a drawn + button (19 px tall, its text 7 px in). The count shares the row.
-    local bw = text_w('+') + 14
+    -- (1.6) the glyph swaps: - while the panel is showing, + while it's hidden
+    local glyph = settings.panel.minimized and '+' or '-'
+    local bw = max(text_w('+'), text_w('-')) + 14
     local w = floor(max(114, title_w('PREMA Forge') + 47 + 14, 9 * 2 + text_w(label) + 12 + bw) + 0.5)
     local h = 40
-    local x, y = spot()
-    panel.x, panel.y, panel.w, panel.h = x, y, w, h
-    panel.hits, panel.header = {}, nil
+    local x, y = spot(bar)
+    bar.x, bar.y, bar.w, bar.h = x, y, w, h
+    bar.hits = {}
     b:window(x, y, w, h, 'Nexus')
     local ry = y + 12
     local bx = x + w - 9 - bw
     b:text(x + 9, ry + 1, label, COL.dim)
     local hit = {x0 = bx, y0 = ry + 1, x1 = bx + bw, y1 = ry + 18, action = {'min'}}
-    panel.hits[1] = hit
+    bar.hits[1] = hit
     b:rect(hit.x0, hit.y0, hit.x1, hit.y1, '8296BED2')
-    b:rect(hit.x0 + 1, hit.y0 + 1, hit.x1 - 1, hit.y1 - 1, panel.hover == 1 and '3C4B64D0' or '2D374BC8')
-    b:text(bx + 7, ry + 1, '+', 'B4BCC8FF')
+    b:rect(hit.x0 + 1, hit.y0 + 1, hit.x1 - 1, hit.y1 - 1, bar.hover == 1 and '3C4B64D0' or '2D374BC8')
+    b:text(bx + 7, ry + 1, glyph, 'B4BCC8FF')
     return b:out()
 end
 
 local function build_panel()
-    if settings.panel.minimized then return build_bar() end
     local list = rows()
     local b = L.new()
     -- measure
@@ -653,7 +660,7 @@ local function build_panel()
     local w = max(PAD * 2 + name_w + 14 + ver_w + 18 + btn_w, PAD * 2 + foot_w + BTN_GAP * 2 + ver_lw, 220)
     local h = TOP + LINE + 6 + max(1, #built) * LINE + 8 + LINE + 8
     w, h = floor(w + 0.5), floor(h + 0.5)
-    local x, y = spot()
+    local x, y = spot(panel)
     panel.x, panel.y, panel.w, panel.h = x, y, w, h
     panel.hits = {}
 
@@ -716,40 +723,55 @@ local function build_panel()
     return b:out()
 end
 
+-- (1.6) one window: draw it (or clear its layer) and give back its rect for the draw order
+local function render_win(w, layer, build, active)
+    if not active then
+        if w.sent then nui.layer(layer); w.sent = nil end
+        w.w, w.h, w.hover = 0, 0, nil
+        return nil
+    end
+    local text = build()
+    -- (0.4) where the window is, in window pixels with room for its title, for the draw order
+    local r = {floor((w.x - 4) * f_scale), floor((w.y - 16) * f_scale), floor((w.w + 8) * f_scale), floor((w.h + 20) * f_scale)}
+    if text ~= w.sent then
+        local ok, err = nui.layer(layer, 0, text)
+        if not ok and err then chat('nui refused the window: ' .. tostring(err), 167) end
+        w.sent = text
+    end
+    return r
+end
+
 local function render_panel()
     panel.dirty = false
     if nui_state ~= 'live' then return end
-    if not panel_visible() then
-        if panel.sent then nui.layer(LAYER_PANEL); panel.sent = nil end
-        panel.w, panel.h, panel.hover = 0, 0, nil
-        if #self_app.rects > 0 then self_app.rects = {}; order_dirty = true end
-        return
-    end
-    local text = build_panel()
-    -- (0.4) where the panel is, in window pixels with room for its title, for the draw order
-    local r = {floor((panel.x - 4) * f_scale), floor((panel.y - 16) * f_scale), floor((panel.w + 8) * f_scale), floor((panel.h + 20) * f_scale)}
-    local o = self_app.rects[1]
-    if not o or o[1] ~= r[1] or o[2] ~= r[2] or o[3] ~= r[3] or o[4] ~= r[4] then self_app.rects = {r}; order_dirty = true end
-    if text ~= panel.sent then
-        local ok, err = nui.layer(LAYER_PANEL, 0, text)
-        if not ok and err then chat('nui refused the panel: ' .. tostring(err), 167) end
-        panel.sent = text
-    end
+    local vis = panel_visible()
+    local rb = render_win(bar, LAYER_BAR, build_bar, vis)
+    local rp = render_win(panel, LAYER_PANEL, build_panel, vis and not settings.panel.minimized)
+    local want = {}
+    if rb then want[#want + 1] = rb end
+    if rp then want[#want + 1] = rp end
+    local old, same = self_app.rects, true
+    if #old ~= #want then same = false
+    else for i, r in ipairs(want) do
+        local o = old[i]
+        if o[1] ~= r[1] or o[2] ~= r[2] or o[3] ~= r[3] or o[4] ~= r[4] then same = false end
+    end end
+    if not same then self_app.rects = want; order_dirty = true end
 end
 
-local function clamp_panel()
+local function clamp_win(w)
     local ws = windower.get_windower_settings()
     local sw, sh = ws.x_res / f_scale, ws.y_res / f_scale
-    local x, y = spot()
-    set_spot(floor(max(0, min(x, sw - max(panel.w, 60)))), floor(max(16, min(y, sh - max(panel.h, 40)))))
+    local x, y = spot(w)
+    set_spot(w, floor(max(0, min(x, sw - max(w.w, 60)))), floor(max(16, min(y, sh - max(w.h, 40)))))
 end
+local function clamp_panel() clamp_win(bar); clamp_win(panel) end
 
--- (0.2) minimize to the small bar, or open the panel again
+-- (0.2) hide the panel (the bar stays), or open it again; (1.6) the bar's button swaps - / +
 local function toggle_min(v)
     if v == nil then v = not settings.panel.minimized end
     settings.panel.minimized = v and true or false
-    spot()                   -- the bar's first spot is where the panel is
-    panel.hover, panel.sent = nil, nil
+    panel.hover, bar.hover = nil, nil
     config.save(settings)
     mark_panel()
 end
@@ -912,11 +934,15 @@ end)
 -- Mouse: the panel, and which window the mouse rests on
 -------------------------------------------------------------------------------------------------
 local function panel_hit(lx, ly)
-    if panel.w <= 0 or lx < panel.x or ly < panel.y or lx >= panel.x + panel.w or ly >= panel.y + panel.h then return false end
-    for i, h in ipairs(panel.hits) do
-        if lx >= h.x0 and lx < h.x1 and ly >= h.y0 and ly < h.y1 then return true, i end
+    for _, w in ipairs({bar, panel}) do
+        if w.w > 0 and lx >= w.x and ly >= w.y and lx < w.x + w.w and ly < w.y + w.h then
+            for i, h in ipairs(w.hits) do
+                if lx >= h.x0 and lx < h.x1 and ly >= h.y0 and ly < h.y1 then return true, w, i end
+            end
+            return true, w, nil
+        end
     end
-    return true, nil
+    return false
 end
 
 -- the app drawn on top at this point (window pixels), or nil
@@ -946,19 +972,22 @@ windower.register_event('mouse', function(type, x, y, delta, blocked)
     if nui_state ~= 'live' then return end
     local px, py = mouse_px(x, y)
     local lx, ly = px / f_scale, py / f_scale
-    local inside, idx = false, nil
-    if panel_visible() then inside, idx = panel_hit(lx, ly) end
+    local inside, win, idx = false, nil, nil
+    if panel_visible() then inside, win, idx = panel_hit(lx, ly) end
     if type == 0 then
         if drag then
             if not drag.moved and math.abs(lx - drag.sx) + math.abs(ly - drag.sy) > 3 then drag.moved = true end
             if drag.moved and not settings.panel.locked then
-                set_spot(floor(lx - drag.dx + 0.5), floor(ly - drag.dy + 0.5))
-                clamp_panel()
+                set_spot(drag.win, floor(lx - drag.dx + 0.5), floor(ly - drag.dy + 0.5))
+                clamp_win(drag.win)
                 mark_panel()
             end
             return true
         end
-        if idx ~= panel.hover then panel.hover = idx; mark_panel() end
+        for _, w in ipairs({bar, panel}) do
+            local hi = (w == win) and idx or nil
+            if w.hover ~= hi then w.hover = hi; mark_panel() end
+        end
         if not press then track_hover(px, py, inside) end
         return
     end
@@ -966,10 +995,10 @@ windower.register_event('mouse', function(type, x, y, delta, blocked)
     if type == 1 then
         if drag then drag = nil; config.save(settings) end
         if not inside then return end
-        if idx then press = idx
+        if idx then press = {win = win, idx = idx}
         else
             -- (1.4) a drag only: the window changes size only with its - / + button (a plain click does nothing)
-            drag = {dx = lx - panel.x, dy = ly - panel.y, sx = lx, sy = ly, moved = false}
+            drag = {win = win, dx = lx - win.x, dy = ly - win.y, sx = lx, sy = ly, moved = false}
         end
         return true
     elseif type == 2 then
@@ -982,7 +1011,7 @@ windower.register_event('mouse', function(type, x, y, delta, blocked)
         if press then
             local p = press
             press = nil
-            if p == idx and panel.hits[p] then queued[#queued + 1] = panel.hits[p].action end
+            if win == p.win and p.idx == idx and p.win.hits[p.idx] then queued[#queued + 1] = p.win.hits[p.idx].action end
             return true
         end
         if inside then return true end
@@ -997,7 +1026,7 @@ end)
 local function help()
     local lines = {
         '(alone) / panel [show|hide|min|lock|unlock|reset] - the manager panel',
-        'min - minimize the panel to a small bar, or open it again (or click its - / +)',
+        'min - hide the big panel (the small bar stays), or open it again (or click the bar\'s - / +)',
         'list - every managed addon: loaded or not, version, pinned',
         'show|hide|toggle|lock|unlock <addon|all> - uses each addon\'s own command for it',
         'top|bottom|auto <addon> - pin an addon\'s windows on top / underneath / back to automatic',
@@ -1167,9 +1196,11 @@ windower.register_event('addon command', function(...)
         chat('Mouse coordinates read as ' .. settings.mouse .. ' pixels.')
     elseif cmd == 'pos' then
         local x, y = tonumber(args[2]), tonumber(args[3])
-        if x and y then set_spot(x, y); clamp_panel(); config.save(settings); mark_panel() end
-        local sx, sy = spot()
-        chat(fmt('%s at %d, %d.', settings.panel.minimized and 'Minimized bar' or 'Panel', sx, sy))
+        local which = (lc(args[2]) == 'bar') and bar or panel     -- (1.6) //nx pos bar <x> <y> moves the small bar
+        if which == bar then x, y = tonumber(args[3]), tonumber(args[4]) end
+        if x and y then set_spot(which, x, y); clamp_panel(); config.save(settings); mark_panel() end
+        local sx, sy = spot(which)
+        chat(fmt('%s at %d, %d.', which == bar and 'Bar' or 'Panel', sx, sy))
     elseif cmd == 'rescan' or cmd == 'scan' then
         scan()
         local n = 0
@@ -1218,7 +1249,7 @@ windower.register_event('unload', function()
     for _, a in pairs(apps) do tell(a, 'nexus bye') end
     if nui then
         clear_orders()
-        if nui_state == 'live' then nui.layer(LAYER_PANEL) end
+        if nui_state == 'live' then nui.layer(LAYER_PANEL); nui.layer(LAYER_BAR) end
         if nui_state == 'live' or nui_state == 'waiting' then nui.stop() end
     end
 end)
