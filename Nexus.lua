@@ -19,7 +19,7 @@
 
 _addon.name = 'Nexus'
 _addon.author = 'Valdimar @ Phoenix'
-_addon.version = '1.6'
+_addon.version = '1.7'
 _addon.commands = {'nexus', 'nx'}
 
 local config = require('config')
@@ -677,6 +677,15 @@ local function build_panel()
         panel.hits[#panel.hits + 1] = hit
         if panel.hover == #panel.hits then b:rect(hit.x0, hit.y0, hit.x1, hit.y1, COL.hot) end
         b:text(bx, cy, '-', COL.btn)
+        -- (1.7) Lock / Unlock for Nexus's own windows (the bar and this panel), left of the -
+        local locked = settings.panel.locked and true or false
+        local label = locked and 'Unlock' or 'Lock'
+        local lw = text_w(label)
+        local lx = bx - 7 - 12 - lw
+        local lhit = {x0 = lx - 3, y0 = cy - 1, x1 = lx + lw + 3, y1 = cy + LINE - 2, action = {'self_lock'}}
+        panel.hits[#panel.hits + 1] = lhit
+        if panel.hover == #panel.hits then b:rect(lhit.x0, lhit.y0, lhit.x1, lhit.y1, COL.hot) end
+        b:text(lx, cy, label, locked and COL.head or COL.btn)
     end
     panel.header = nil
     cy = cy + LINE + 2
@@ -811,6 +820,9 @@ local function run_action_now(act)
         if not settings.hover then hovered, hover_pending = nil, nil; order_dirty = true end
         config.save(settings)
     elseif k == 'scan' then scan()
+    elseif k == 'self_lock' then                                -- (1.7) Nexus's own windows
+        settings.panel.locked = not settings.panel.locked
+        config.save(settings); mark_panel()
     elseif k == 'self_reload' then lua_cmd('reload', 'nexus')     -- (1.5) later, like every reload (see lua_cmd)
     elseif k == 'min' then toggle_min()
     end

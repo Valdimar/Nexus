@@ -3,7 +3,7 @@
 The manager for Valdimar's nui addons: GearGrid, Attainment, GearLens, PREMAforge, LimbusLedger,
 Ailment, Skillchains (3.2+), and any later addon that carries `nexus_client.lua`.
 
-**Author:** Valdimar @ Phoenix  **Version:** 1.6 (test version, untested in game)  **Commands:** `//nx`, `//nexus`
+**Author:** Valdimar @ Phoenix  **Version:** 1.7 (test version, untested in game)  **Commands:** `//nx`, `//nexus`
 
 ## What it fixes
 
@@ -65,7 +65,7 @@ Unloading Nexus gives the drawing back to the other addons, in nui's usual order
   `-` does the same). Only the button does it: clicking the rest of a window does nothing. `//nx min` does
   it by command, and it stays that way through reloads and logins.
 - The bar and the panel each keep their own spot: drag either one by any empty spot. A first-time bar takes
-  the panel's old spot and the panel sits just below it. `//nx panel lock` stops dragging both.
+  the panel's old spot and the panel sits just below it. The **Lock** button on the panel's top line (or `//nx panel lock`) stops dragging both.
 
 | `//nx` / `panel [show\|hide\|min\|lock\|unlock\|reset]` | The panel (`hide` hides the bar too; `reset` also opens the panel and forgets the bar's spot) |
 | `min` | Hide the big panel (the bar stays), or show it again |
@@ -179,6 +179,8 @@ and its own commands; then `tick()` every frame, `command(...)` first in its com
 
 ## Version history
 
+- **1.7** - A **Lock / Unlock** button on the panel's top line (left of the -) for Nexus's own windows: locked, neither
+  the bar nor the panel can be dragged. Same as `//nx panel lock|unlock`; it's saved per character.
 - **1.6** - The small bar is always shown; the big panel is a second window beside it. The bar's button swaps
   between `-` (panel showing) and `+` (panel hidden). `//nx pos bar <x> <y>` moves the bar.
 - **1.5** - A **Reload Nexus** button on the panel's bottom line (same as `//nx reload` with no addon name; it runs a moment
