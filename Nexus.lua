@@ -19,7 +19,7 @@
 
 _addon.name = 'Nexus'
 _addon.author = 'Valdimar @ Phoenix'
-_addon.version = '1.4'
+_addon.version = '1.5'
 _addon.commands = {'nexus', 'nx'}
 
 local config = require('config')
@@ -643,6 +643,7 @@ local function build_panel()
         {'Show all', {'all', 'show'}},
         {'Hide all', {'all', 'hide'}},
         {'Rescan', {'scan'}},
+        {'Reload Nexus', {'self_reload'}},      -- (1.5)
     }
     local foot_w = 0
     for i, x in ipairs(footer) do foot_w = foot_w + text_w(x[1]) + (i > 1 and BTN_GAP * 2 or 0) end
@@ -788,6 +789,7 @@ local function run_action_now(act)
         if not settings.hover then hovered, hover_pending = nil, nil; order_dirty = true end
         config.save(settings)
     elseif k == 'scan' then scan()
+    elseif k == 'self_reload' then lua_cmd('reload', 'nexus')     -- (1.5) later, like every reload (see lua_cmd)
     elseif k == 'min' then toggle_min()
     end
     mark_panel()
@@ -1107,7 +1109,7 @@ windower.register_event('addon command', function(...)
         order_dirty = true
         mark_panel()
     elseif cmd == 'load' or cmd == 'unload' or cmd == 'reload' then
-        if not a1 and cmd == 'reload' then windower.send_command('lua r nexus'); return end
+        if not a1 and cmd == 'reload' then lua_cmd('reload', 'nexus'); return end
         if not a1 then chat('Usage: //nx ' .. cmd .. ' <addon|all>'); return end
         if lc(a1) == 'all' and cmd == 'load' then
             local n = 0

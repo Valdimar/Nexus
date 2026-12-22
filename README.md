@@ -3,7 +3,7 @@
 The manager for Valdimar's nui addons: GearGrid, Attainment, GearLens, PREMAforge, LimbusLedger,
 Ailment, Skillchains (3.2+), and any later addon that carries `nexus_client.lua`.
 
-**Author:** Valdimar @ Phoenix  **Version:** 1.4 (test version, untested in game)  **Commands:** `//nx`, `//nexus`
+**Author:** Valdimar @ Phoenix  **Version:** 1.5 (test version, untested in game)  **Commands:** `//nx`, `//nexus`
 
 ## What it fixes
 
@@ -45,7 +45,7 @@ Unloading Nexus gives the drawing back to the other addons, in nui's usual order
 | GearGrid      v0.10  Hide  Unlock  On top  Reload  Unload |
 | LimbusLedger  not running                         Load |
 |------------------------------------------------------|
-| Hover raise: on   Show all   Hide all   Rescan       |
+| Hover raise: on   Show all   Hide all   Rescan   Reload Nexus   |
 +------------------------------------------------------+
 ```
 
@@ -183,6 +183,8 @@ and its own commands; then `tick()` every frame, `command(...)` first in its com
 
 ## Version history
 
+- **1.5** - A **Reload Nexus** button on the panel's bottom line (same as `//nx reload` with no addon name; it runs a moment
+  later, like every reload).
 - **1.4** - Only the - / + button changes the window's size; clicking the rest of the window or the bar no longer
   minimizes or opens it (dragging still moves it).
 - **1.3** - The minimized bar is the same size as PREMAforge's (width of its "PREMA Forge" bar, 40 px tall) with the
