@@ -19,7 +19,7 @@
 
 _addon.name = 'Nexus'
 _addon.author = 'Valdimar @ Phoenix'
-_addon.version = '1.3'
+_addon.version = '1.4'
 _addon.commands = {'nexus', 'nx'}
 
 local config = require('config')
@@ -599,7 +599,7 @@ local function build_bar()
     local h = 40
     local x, y = spot()
     panel.x, panel.y, panel.w, panel.h = x, y, w, h
-    panel.hits, panel.header = {}, {y0 = y, y1 = y + h}         -- a click anywhere on the bar opens it
+    panel.hits, panel.header = {}, nil
     b:window(x, y, w, h, 'Nexus')
     local ry = y + 12
     local bx = x + w - 9 - bw
@@ -670,7 +670,7 @@ local function build_panel()
         if panel.hover == #panel.hits then b:rect(hit.x0, hit.y0, hit.x1, hit.y1, COL.hot) end
         b:text(bx, cy, '-', COL.btn)
     end
-    panel.header = {y0 = y, y1 = cy + LINE}
+    panel.header = nil
     cy = cy + LINE + 2
     b:rect(x + PAD, cy, x + w - PAD, cy + 1, COL.rule)
     cy = cy + 4
@@ -966,17 +966,15 @@ windower.register_event('mouse', function(type, x, y, delta, blocked)
         if not inside then return end
         if idx then press = idx
         else
-            -- (0.2) a drag, or (not moved, on the header line or the minimized bar) a click that toggles
-            local on_header = panel.header and ly >= panel.header.y0 and ly < panel.header.y1
-            drag = {dx = lx - panel.x, dy = ly - panel.y, sx = lx, sy = ly, moved = false, header = on_header}
+            -- (1.4) a drag only: the window changes size only with its - / + button (a plain click does nothing)
+            drag = {dx = lx - panel.x, dy = ly - panel.y, sx = lx, sy = ly, moved = false}
         end
         return true
     elseif type == 2 then
         if drag then
             local d = drag
             drag = nil
-            if d.moved then config.save(settings)
-            elseif d.header then toggle_min() end
+            if d.moved then config.save(settings) end
             return true
         end
         if press then
