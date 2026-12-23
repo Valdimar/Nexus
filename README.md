@@ -93,17 +93,19 @@ can offer to load them.
 ## Install
 
 1. Download the repo (Code > Download ZIP, or clone it) and put its contents in a folder named `Nexus` inside `Windower4/addons/`, so you end up with `Windower4/addons/Nexus/Nexus.lua`. (Nexus-Updater does this for you.)
-2. **Build the DLL** (below). It goes in `libs/_nexus.dll`.
+2. **The DLL is included**: `libs/_nexus.dll` is ready to use, there's nothing to build. (To build it yourself, see "Building the DLL" below.)
 3. Update the managed addons to the versions that carry `nexus_client.lua`: GearGrid 0.10,
    Attainment 1.18, GearLens 1.13, PREMAforge 5.3, LimbusLedger 2.5 (`//lim`), Ailment 1.5. Their DLLs don't
    need rebuilding: only their Lua changed.
 4. In game: `//lua load nexus`. The addons find it within a couple of seconds. Put it in your
    `init.txt` to have it every time; load order doesn't matter.
 
-Without the DLL, Nexus can still load and unload addons by command, but the addons can't find it and
+Without the DLL (if you deleted it), Nexus can still load and unload addons by command, but the addons can't find it and
 the draw order can't change.
 
 ## Building the DLL
+
+Optional: the repo already has a built `libs/_nexus.dll`.
 
 Same as the other nui addons: `plugin/NexusModule.cpp` plus `plugin/nui/`, MinGW-w64 for 32-bit
 Windows (MSYS2, already installed).
@@ -164,7 +166,7 @@ and its own commands; then `tick()` every frame, `command(...)` first in its com
 | `nexus_client.lua` | The master copy of the file each managed addon carries (1.1: `watch` / `windows` for docking) |
 | `nui_layer.lua` | nui's `example/layer.lua`: builds drawing commands |
 | `plugin/` | The DLL: `NexusModule.cpp`, `nui/` (nui 1.3.1 with the revision-2 dispatcher, marked `NEXUS` in `UiHook.h`), build scripts |
-| `libs/` | Where `_nexus.dll` goes |
+| `libs/` | `_nexus.dll`, the built DLL (in the repo, so you don't have to build it) |
 | `data/` | `settings.xml`, `known.lua` |
 
 ## Not done / to check in game

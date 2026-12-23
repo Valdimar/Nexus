@@ -1,1 +1,0 @@
-Build plugin/build.bat (or plugin/build.sh) to put _nexus.dll here. See ../README.md.

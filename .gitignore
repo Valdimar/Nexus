@@ -1,3 +1,4 @@
-# personal / built files: never in the repo
+# personal / built files: never in the repo (the one built DLL for Nexus itself is the exception)
 data/
 *.dll
+!libs/_nexus.dll
