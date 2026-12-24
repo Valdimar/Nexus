@@ -3,7 +3,7 @@
 The manager for Valdimar's nui addons: GearGrid, Attainment, GearLens, PREMAforge, LimbusLedger,
 Ailment, Skillchains (3.2+), and any later addon that carries `nexus_client.lua`.
 
-**Author:** Valdimar @ Phoenix  **Version:** 1.7 (test version, untested in game)  **Commands:** `//nx`, `//nexus`
+**Author:** Valdimar @ Phoenix  **Version:** 1.8 (test version, untested in game)  **Commands:** `//nx`, `//nexus`
 
 ## What it fixes
 
@@ -181,6 +181,8 @@ and its own commands; then `tick()` every frame, `command(...)` first in its com
 
 ## Version history
 
+- **1.8** - The panel's - is a drawn button like the small window's (same box and colours), and the small window's
+  button sits 2 px lower in a slightly taller bar, so its top edge is no longer clipped by the title bar.
 - **1.7** - A **Lock / Unlock** button on the panel's top line (left of the -) for Nexus's own windows: locked, neither
   the bar nor the panel can be dragged. Same as `//nx panel lock|unlock`; it's saved per character.
 - **1.6** - The small bar is always shown; the big panel is a second window beside it. The bar's button swaps

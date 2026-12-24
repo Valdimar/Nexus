@@ -19,7 +19,7 @@
 
 _addon.name = 'Nexus'
 _addon.author = 'Valdimar @ Phoenix'
-_addon.version = '1.7'
+_addon.version = '1.8'
 _addon.commands = {'nexus', 'nx'}
 
 local config = require('config')
@@ -604,12 +604,12 @@ local function build_bar()
     local glyph = settings.panel.minimized and '+' or '-'
     local bw = max(text_w('+'), text_w('-')) + 14
     local w = floor(max(114, title_w('PREMA Forge') + 47 + 14, 9 * 2 + text_w(label) + 12 + bw) + 0.5)
-    local h = 40
+    local h = 43
     local x, y = spot(bar)
     bar.x, bar.y, bar.w, bar.h = x, y, w, h
     bar.hits = {}
     b:window(x, y, w, h, 'Nexus')
-    local ry = y + 12
+    local ry = y + 14        -- (1.8) 2 px lower: the title bar was clipping the button's top edge
     local bx = x + w - 9 - bw
     b:text(x + 9, ry + 1, label, COL.dim)
     local hit = {x0 = bx, y0 = ry + 1, x1 = bx + bw, y1 = ry + 18, action = {'min'}}
@@ -658,7 +658,7 @@ local function build_panel()
     local self_ver = 'v' .. _addon.version
     local ver_lw = text_w(self_ver)
     local w = max(PAD * 2 + name_w + 14 + ver_w + 18 + btn_w, PAD * 2 + foot_w + BTN_GAP * 2 + ver_lw, 220)
-    local h = TOP + LINE + 6 + max(1, #built) * LINE + 8 + LINE + 8
+    local h = TOP + LINE + 9 + max(1, #built) * LINE + 8 + LINE + 8
     w, h = floor(w + 0.5), floor(h + 0.5)
     local x, y = spot(panel)
     panel.x, panel.y, panel.w, panel.h = x, y, w, h
@@ -671,24 +671,26 @@ local function build_panel()
     for _, r in ipairs(list) do if r.app or r.silent then running = running + 1 else idle = idle + 1 end end
     b:text(x + PAD, cy, running .. ' running' .. (idle > 0 and (', ' .. idle .. ' not') or ''), COL.dim)
     do
-        local tw = text_w('-')
-        local bx = x + w - PAD - tw
-        local hit = {x0 = bx - 7, y0 = cy - 2, x1 = bx + tw + 7, y1 = cy + LINE - 1, action = {'min'}}
+        -- (1.8) the - is a drawn button like the bar's (same box, same colours, 19 px tall)
+        local bw = max(text_w('+'), text_w('-')) + 14
+        local bx = x + w - PAD - bw
+        local hit = {x0 = bx, y0 = cy + 1, x1 = bx + bw, y1 = cy + 20, action = {'min'}}
         panel.hits[#panel.hits + 1] = hit
-        if panel.hover == #panel.hits then b:rect(hit.x0, hit.y0, hit.x1, hit.y1, COL.hot) end
-        b:text(bx, cy, '-', COL.btn)
+        b:rect(hit.x0, hit.y0, hit.x1, hit.y1, '8296BED2')
+        b:rect(hit.x0 + 1, hit.y0 + 1, hit.x1 - 1, hit.y1 - 1, panel.hover == #panel.hits and '3C4B64D0' or '2D374BC8')
+        b:text(bx + 7, cy + 1, '-', 'B4BCC8FF')
         -- (1.7) Lock / Unlock for Nexus's own windows (the bar and this panel), left of the -
         local locked = settings.panel.locked and true or false
         local label = locked and 'Unlock' or 'Lock'
         local lw = text_w(label)
-        local lx = bx - 7 - 12 - lw
+        local lx = bx - 12 - lw
         local lhit = {x0 = lx - 3, y0 = cy - 1, x1 = lx + lw + 3, y1 = cy + LINE - 2, action = {'self_lock'}}
         panel.hits[#panel.hits + 1] = lhit
         if panel.hover == #panel.hits then b:rect(lhit.x0, lhit.y0, lhit.x1, lhit.y1, COL.hot) end
         b:text(lx, cy, label, locked and COL.head or COL.btn)
     end
     panel.header = nil
-    cy = cy + LINE + 2
+    cy = cy + LINE + 5
     b:rect(x + PAD, cy, x + w - PAD, cy + 1, COL.rule)
     cy = cy + 4
     if #built == 0 then
